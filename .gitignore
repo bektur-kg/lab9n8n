@@ -1,0 +1,6 @@
+*
+!.gitignore
+!README.md
+!Lab9_Report_Toktobekov.docx
+!workflows/
+!workflows/*.json

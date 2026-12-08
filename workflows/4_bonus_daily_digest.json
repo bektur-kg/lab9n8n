@@ -1,0 +1,140 @@
+{
+  "name": "Lab9 Daily Digest (Toktobekov)",
+  "nodes": [
+    {
+      "id": "748faa6a-b08f-5a32-9659-fa535c3b0d16",
+      "name": "Every day",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "8883642c-7529-52e2-b640-361a3bb37575",
+      "name": "Read tickets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1QYsGKk0S4YSeuSqJ6XHPEiqknowizAUqht0dIngWbzA"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "tickets"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "NA7OFW9osvo0yL53",
+          "name": "Google Sheets account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "5da9fe9c-7a94-5c1d-ab66-48739dedffe4",
+      "name": "Count by category",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const rows = $input.all().map(i => i.json);\nconst cats = {access:0, hardware:0, software:0, other:0};\nlet review = 0;\nfor (const r of rows) {\n  if (r.category in cats) cats[r.category]++;\n  if (r.status === 'needs_review') review++;\n}\nconst text = `📊 <b>Сводка по заявкам на ${$now.toFormat('dd.MM.yyyy')}</b>\\nВсего: ${rows.length}\\n`\n  + Object.entries(cats).map(([k,v]) => `• ${k}: ${v}`).join('\\n')\n  + `\\nЖдут проверки человеком: ${review}`;\nreturn [{json:{text}}];"
+      }
+    },
+    {
+      "id": "d13d7f76-3323-58d6-a8e6-09185c4b530b",
+      "name": "Send digest",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        660,
+        300
+      ],
+      "parameters": {
+        "chatId": "649998900",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "a43ZHhyZ0itC4tEs",
+          "name": "Telegram account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    }
+  ],
+  "connections": {
+    "Every day": {
+      "main": [
+        [
+          {
+            "node": "Read tickets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read tickets": {
+      "main": [
+        [
+          {
+            "node": "Count by category",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Count by category": {
+      "main": [
+        [
+          {
+            "node": "Send digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Bishkek",
+    "errorWorkflow": "lab9ErrorWf00001"
+  },
+  "pinData": null,
+  "id": "lab9DigestWf0001"
+}
